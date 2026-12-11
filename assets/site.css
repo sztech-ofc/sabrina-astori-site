@@ -845,3 +845,14 @@ p { margin: 0; }
 .bento-card.com-foto.tom-3 { --tinta-cartao: 200, 74, 30; }
 .bento-card.com-foto.tom-0 img { object-position: center top; }
 .cartao-noticia-imagem img { object-position: center 30%; }
+
+/* rodapé: o logo fica inteiro acima da cabeça. O palco ganha a altura do logo
+   e a foto passa a ser ancorada logo abaixo dele (o painel roxo cobre a base). */
+.fim-palco.com-foto {
+  --palco-foto: clamp(260px, 34vw, 430px);
+  --palco-nome: calc(min(15vw, 200px) * 1.62);
+  height: calc(var(--palco-foto) + var(--palco-nome));
+}
+.fim-palco.com-foto .nome-gigante { top: 0; bottom: auto; }
+.fim-palco.com-foto .fim-foto { top: calc(var(--palco-nome) - 4px); bottom: auto; height: calc(var(--palco-foto) * 1.12); }
+.anima .fim-palco.com-foto .nome-gigante { translate: 0 calc((1 - var(--p, 1)) * 30%); }
