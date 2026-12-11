@@ -1,4 +1,5 @@
-/* Site da Sabrina Astori: o conteúdo é fixo no HTML; os dados vivos vêm da API do gabinete.
+/* Site da Sabrina Astori. Notícias e projetos vêm da API do gabinete (cadastrados no painel);
+   o que está no HTML é o conteúdo de reserva, mostrado se a API não responder.
    Endereço da API: <meta name="gabinete-api" content="https://<painel>/api/publico/<slug>"> */
 (function () {
   'use strict';
@@ -8,7 +9,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  var STATUS = { nova: 'Recebido', em_analise: 'Em análise', encaminhada: 'Encaminhado', resolvida: 'Resolvido', nao_procede: 'Não procede' };
+  var STATUS = { nova: 'Recebida', em_analise: 'Em análise', encaminhada: 'Encaminhada', resolvida: 'Resolvida', nao_procede: 'Não procede' };
   var whatsapp = null;
 
   function chamar(caminho, opcoes) {
@@ -32,6 +33,7 @@
   // ---------- animações ----------
   var animar = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   var contar = function () {}; // conta números até o valor (definido abaixo quando há animação)
+  var revelarNovo = function (el) { el.classList.add('visivel'); }; // elementos criados depois do carregamento
 
   // separa o texto em palavras (mantém <em> e outros elementos), cada uma num <span class=classe>
   function separarPalavras(el, classe) {
@@ -118,6 +120,7 @@
       if (m) { el.setAttribute('data-contar', m[1].replace(/\./g, '')); el.setAttribute('data-sufixo', m[2]); el.textContent = '0' + m[2]; }
     });
     $$('[data-revelar], [data-observar]').forEach(function (el) { obs.observe(el); });
+    revelarNovo = function (el) { obs.observe(el); };
 
     // efeitos ligados à rolagem: cada elemento recebe --p (0 a 1) conforme passa pela tela
     var manifesto = $('.manifesto-texto');
@@ -220,6 +223,67 @@
     }).catch(function () { /* sem API, o site segue com o conteúdo fixo */ });
   }
 
+  // ---------- notícias e projetos (do painel) ----------
+  var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  var SITUACAO = { protocolado: 'Protocolado', em_tramitacao: 'Em tramitação', aprovado: 'Aprovado', lei: 'Virou lei', arquivado: 'Arquivado', conquista: 'Conquista' };
+  function dataExtenso(iso) {
+    var d = new Date(new Date(iso).toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    return d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+  }
+  function criar(tag, classe, texto) {
+    var el = document.createElement(tag);
+    if (classe) el.className = classe;
+    if (texto) el.textContent = texto;
+    return el;
+  }
+  function esvaziar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+  var gradeNoticias = $('[data-publicacoes="noticia"]');
+  if (API && gradeNoticias) {
+    chamar('/publicacoes?tipo=noticia&limite=' + (gradeNoticias.getAttribute('data-limite') || 3)).then(function (r) {
+      if (!r.itens || !r.itens.length) return;
+      esvaziar(gradeNoticias);
+      r.itens.forEach(function (n) {
+        var cartao = criar(n.link ? 'a' : 'article', 'cartao-noticia');
+        if (n.link) { cartao.href = n.link; cartao.rel = 'noopener'; cartao.target = '_blank'; }
+        cartao.setAttribute('data-revelar', '');
+        if (n.imagem_id) {
+          var moldura = criar('span', 'cartao-noticia-imagem');
+          var img = criar('img');
+          img.src = API + '/midia/' + n.imagem_id;
+          img.alt = '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.width = 800;
+          img.height = 600;
+          moldura.appendChild(img);
+          cartao.appendChild(moldura);
+        }
+        cartao.appendChild(criar('span', 'data', dataExtenso(n.publicado_em)));
+        cartao.appendChild(criar('strong', '', n.titulo));
+        if (n.resumo) cartao.appendChild(criar('span', 'resumo', n.resumo));
+        gradeNoticias.appendChild(cartao);
+        revelarNovo(cartao);
+      });
+    }).catch(function () { /* fica o conteúdo do HTML */ });
+  }
+
+  var listaProjetos = $('[data-publicacoes="projeto"]');
+  if (API && listaProjetos) {
+    chamar('/publicacoes?tipo=projeto&limite=' + (listaProjetos.getAttribute('data-limite') || 8)).then(function (r) {
+      if (!r.itens || !r.itens.length) return;
+      esvaziar(listaProjetos);
+      r.itens.forEach(function (p, i) {
+        var li = criar('li');
+        li.style.setProperty('--i', i);
+        li.appendChild(criar('span', 'projeto-titulo', p.titulo));
+        li.appendChild(criar('span', 'projeto-numero', p.numero || String(new Date(p.publicado_em).getFullYear())));
+        li.appendChild(criar('span', 'projeto-situacao', SITUACAO[p.situacao] || 'Autoria'));
+        listaProjetos.appendChild(li);
+      });
+    }).catch(function () { /* fica o conteúdo do HTML */ });
+  }
+
   // ---------- pedido ----------
   var form = $('[data-pedido]');
   if (form) {
@@ -248,7 +312,7 @@
           $('[data-protocolo]').textContent = r.protocolo;
           $('[data-link-acompanhar]').href = 'acompanhar.html?protocolo=' + r.protocolo + '&final=' + final;
           if (whatsapp) {
-            $('[data-whatsapp-protocolo]').href = linkWhats('Olá! Fiz o pedido nº ' + r.protocolo + ' pelo site e quero receber as atualizações por aqui.');
+            $('[data-whatsapp-protocolo]').href = linkWhats('Olá! Enviei a demanda nº ' + r.protocolo + ' pelo site e quero receber as atualizações por aqui.');
             $('[data-dica-whatsapp]').hidden = false;
           }
           form.reset();
@@ -316,7 +380,7 @@
           quando.className = 'quando';
           quando.textContent = dataHora(e.quando);
           var titulo = document.createElement('strong');
-          titulo.textContent = e.tipo === 'criacao' ? 'Pedido registrado'
+          titulo.textContent = e.tipo === 'criacao' ? 'Demanda registrada'
             : e.tipo === 'resposta' ? 'Resposta do gabinete' : (STATUS[e.status] || 'Atualização');
           li.appendChild(quando);
           li.appendChild(titulo);
