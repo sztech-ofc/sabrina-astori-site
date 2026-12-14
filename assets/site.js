@@ -1,6 +1,8 @@
 /* Site da Sabrina Astori. Notícias e projetos vêm da API do gabinete (cadastrados no painel);
    o que está no HTML é o conteúdo de reserva, mostrado se a API não responder.
-   Endereço da API: <meta name="gabinete-api" content="https://<painel>/api/publico/<slug>"> */
+   Endereço da API: <meta name="gabinete-api" content="https://<painel>/api/publico/<slug>">
+   Número de reserva do WhatsApp, usado só se a API não informar um (ex.: na demonstração):
+   <meta name="whatsapp-reserva" content="55279..."> */
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -11,6 +13,7 @@
 
   var STATUS = { nova: 'Recebida', em_analise: 'Em análise', encaminhada: 'Encaminhada', resolvida: 'Resolvida', nao_procede: 'Não procede' };
   var whatsapp = null;
+  var WHATS_RESERVA = ((document.querySelector('meta[name="whatsapp-reserva"]') || {}).content || '').replace(/\D/g, '');
 
   function chamar(caminho, opcoes) {
     return fetch(API + caminho, opcoes).then(function (res) {
@@ -25,6 +28,12 @@
     });
   }
   function linkWhats(texto) { return 'https://wa.me/' + whatsapp + '?text=' + encodeURIComponent(texto); }
+  // liga os botões do WhatsApp ao número do gabinete (ou ao de reserva, se não houver)
+  function ligarWhats(numero) {
+    whatsapp = numero || WHATS_RESERVA;
+    if (!whatsapp) return;
+    $$('[data-whatsapp]').forEach(function (a) { a.href = linkWhats(a.getAttribute('data-whatsapp')); a.hidden = false; });
+  }
   function milhar(n) { return Number(n || 0).toLocaleString('pt-BR'); }
   function dataHora(iso) {
     return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
@@ -213,11 +222,10 @@
         if (!bloco || bloco.classList.contains('visivel')) contar(el);
       });
       if (g.numeros.resolvidos > 0) $$('[data-se-numeros]').forEach(function (el) { el.hidden = false; });
-      if (g.whatsapp) {
-        whatsapp = g.whatsapp;
-        $$('[data-whatsapp]').forEach(function (a) { a.href = linkWhats(a.getAttribute('data-whatsapp')); a.hidden = false; });
-      }
-    }).catch(function () { /* sem API, o site segue com o conteúdo fixo */ });
+      ligarWhats(g.whatsapp);
+    }).catch(function () { ligarWhats(); /* sem API, o site segue com o conteúdo fixo */ });
+  } else {
+    ligarWhats();
   }
 
   // ---------- notícias e projetos (do painel) ----------
