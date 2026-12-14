@@ -76,7 +76,7 @@
     document.documentElement.classList.add('anima');
 
     // títulos entram palavra por palavra
-    $$('.secao-cabeca h2, .projetos-cabeca h2, .pedido-cabeca h2, .duvidas-cabeca h2, .pagina-cabeca h1, .fim-chamada h2').forEach(function (h) {
+    $$('.secao-cabeca h2, .projetos-cabeca h2, .baixar-cabeca h2, .duvidas-cabeca h2, .pagina-cabeca h1, .fim-chamada h2').forEach(function (h) {
       separarPalavras(h, 'palavra-anim');
       if (!h.closest('[data-revelar]')) h.setAttribute('data-observar', '');
     });
@@ -213,9 +213,6 @@
         if (!bloco || bloco.classList.contains('visivel')) contar(el);
       });
       if (g.numeros.resolvidos > 0) $$('[data-se-numeros]').forEach(function (el) { el.hidden = false; });
-      $$('select[data-opcoes]').forEach(function (sel) {
-        (g[sel.getAttribute('data-opcoes')] || []).forEach(function (o) { sel.add(new Option(o.nome, o.id)); });
-      });
       if (g.whatsapp) {
         whatsapp = g.whatsapp;
         $$('[data-whatsapp]').forEach(function (a) { a.href = linkWhats(a.getAttribute('data-whatsapp')); a.hidden = false; });
@@ -282,72 +279,6 @@
         listaProjetos.appendChild(li);
       });
     }).catch(function () { /* fica o conteúdo do HTML */ });
-  }
-
-  // ---------- pedido ----------
-  var form = $('[data-pedido]');
-  if (form) {
-    var confirmacao = $('[data-confirmacao]');
-    var erroGeral = $('[data-erro-geral]', form);
-    var limparErros = function () {
-      erroGeral.hidden = true;
-      $$('[data-erro]', form).forEach(function (el) { el.textContent = ''; });
-      $$('.com-erro', form).forEach(function (el) { el.classList.remove('com-erro'); });
-    };
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      if (form.classList.contains('enviando')) return;
-      limparErros();
-      var f = form.elements;
-      var corpo = {
-        nome: f.nome.value, telefone: f.telefone.value, email: f.email.value,
-        bairro_id: f.bairro_id.value || null, categoria_id: f.categoria_id.value || null,
-        assunto: f.assunto.value, mensagem: f.mensagem.value, local: f.local.value,
-        consentimento: f.consentimento.checked, website: f.website.value
-      };
-      form.classList.add('enviando');
-      chamar('/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
-        .then(function (r) {
-          var final = corpo.telefone.replace(/\D/g, '').slice(-4);
-          $('[data-protocolo]').textContent = r.protocolo;
-          $('[data-link-acompanhar]').href = 'acompanhar.html?protocolo=' + r.protocolo + '&final=' + final;
-          if (whatsapp) {
-            $('[data-whatsapp-protocolo]').href = linkWhats('Olá! Enviei a demanda nº ' + r.protocolo + ' pelo site e quero receber as atualizações por aqui.');
-            $('[data-dica-whatsapp]').hidden = false;
-          }
-          form.reset();
-          form.hidden = true;
-          confirmacao.hidden = false;
-          confirmacao.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        })
-        .catch(function (e) {
-          Object.keys(e.campos || {}).forEach(function (campo) {
-            var alvo = $('[data-erro="' + campo + '"]', form);
-            if (!alvo) return;
-            alvo.textContent = e.campos[campo];
-            var c = alvo.closest('.campo');
-            if (c) c.classList.add('com-erro');
-          });
-          // foca o primeiro campo com erro na ordem da tela
-          var primeiro = null;
-          Array.prototype.some.call(form.elements, function (el) {
-            if (el.name && e.campos && e.campos[el.name]) { primeiro = el; return true; }
-            return false;
-          });
-          if (primeiro && primeiro.focus) {
-            primeiro.focus();
-          } else {
-            erroGeral.textContent = e.message;
-            erroGeral.hidden = false;
-          }
-        })
-        .then(function () { form.classList.remove('enviando'); });
-    });
-    $('[data-novo-pedido]').addEventListener('click', function () {
-      confirmacao.hidden = true;
-      form.hidden = false;
-      form.elements.nome.focus();
-    });
   }
 
   // ---------- acompanhar ----------
