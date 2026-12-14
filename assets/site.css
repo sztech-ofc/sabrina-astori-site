@@ -870,16 +870,24 @@ p { margin: 0; }
   box-shadow: 0 12px 26px -10px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .12);
   transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
 }
+/* a Sassá (avatar da Sabrina) com o selo do WhatsApp no canto */
+.whats-flutuante:has(.whats-avatar) { padding: 0 6px; }
+.whats-avatar { position: relative; flex-shrink: 0; width: 46px; height: 46px; }
+.whats-avatar img { display: block; width: 46px; height: 46px; border-radius: 50%; border: 2px solid #fff; background: var(--roxo); }
+.whats-selo {
+  position: absolute; right: -4px; bottom: -3px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; background: #25d366; color: #fff; border: 2px solid #fff;
+}
 .whats-flutuante svg { flex-shrink: 0; }
 .whats-texto {
   display: inline-block; overflow: hidden; max-width: 0; opacity: 0;
   transition: max-width .4s var(--suave-saida, ease), opacity .25s ease, margin .4s var(--suave-saida, ease);
 }
 .whats-flutuante:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
-.whats-flutuante:focus-visible .whats-texto { max-width: 260px; opacity: 1; margin: 0 6px 0 10px; }
+.whats-flutuante:focus-visible .whats-texto { max-width: 300px; opacity: 1; margin: 0 10px 0 10px; }
 @media (hover: hover) {
   .whats-flutuante:hover { transform: translateY(-2px); background: #1fbe5b; box-shadow: 0 16px 30px -10px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .12); }
-  .whats-flutuante:hover .whats-texto { max-width: 260px; opacity: 1; margin: 0 6px 0 10px; transition-delay: 0s, .08s, 0s; }
+  .whats-flutuante:hover .whats-texto { max-width: 300px; opacity: 1; margin: 0 10px 0 10px; transition-delay: 0s, .08s, 0s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .whats-flutuante, .whats-texto { transition: none; }
